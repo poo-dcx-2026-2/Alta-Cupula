@@ -73,6 +73,18 @@ essa reserva, o usuário só consegue emprestar se estiver reativado, pois
 **Consequência.** Um exemplar pode ficar RESERVADO para um usuário inativo
 até ele ser reativado ou a reserva ser cancelada.
 
+## Relatório emprestimosPorCategoria: Stream com groupingBy
+**Contexto.** Contar empréstimos por categoria, somando "Livro" e "livro".
+**Decisão.** Stream sobre `Emprestimo.todos()`, `groupingBy(String::toLowerCase, counting())`.
+**Alternativa rejeitada.** Laço com `Map.merge`: funciona, mas acumula em estrutura de fora.
+**Consequência.** Pipeline de três linhas, sem efeito colateral.
+
+## Relatório taxaDeOcupacaoDoAcervo: Stream com filter e count
+**Contexto.** Razão entre exemplares emprestados e em circulação.
+**Decisão.** Dois `filter` + `count`, com saída antecipada para 0.0 quando nada circula.
+**Alternativa rejeitada.** Um único laço com dois contadores mutáveis.
+**Consequência.** Cada ideia (em circulação, emprestado) fica numa linha.
+
 ## Extensão autoral: multa por atraso fora do contrato
 **Decisão.** `MultaService` só consulta `EmprestimoView`; `devolver` e o prazo
 (`PRAZO_EM_DIAS`) não mudam. Valores em `BigDecimal`.

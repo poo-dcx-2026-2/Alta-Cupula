@@ -5,11 +5,10 @@ import java.nio.file.Path;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
-import br.ufpb.dcx.poo.biblioteca.contrato.ItemView;
-import br.ufpb.dcx.poo.biblioteca.contrato.RelatorioService;
-import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioService;
-import br.ufpb.dcx.poo.biblioteca.contrato.UsuarioView;
+import br.ufpb.dcx.poo.biblioteca.contrato.*;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.PersistenciaException;
 
 public class Relatorios implements RelatorioService, Serializable {
@@ -32,7 +31,10 @@ public class Relatorios implements RelatorioService, Serializable {
 
     @Override
     public Map<String, Long> emprestimosPorCategoria() {
-        throw new UnsupportedOperationException("Entrega 3: implementar emprestimosPorCategoria");
+        return emprestimos.todos().stream()
+                .map(e -> categoriaDoTombo(e.tombo()))
+                .filter(Objects::nonNull)
+                .collect(Collectors.groupingBy(String::toLowerCase, Collectors.counting()));
     }
 
     @Override
@@ -42,11 +44,27 @@ public class Relatorios implements RelatorioService, Serializable {
 
     @Override
     public double taxaDeOcupacaoDoAcervo() {
-        throw new UnsupportedOperationException("Entrega 3: implementar taxaDeOcupacaoDoAcervo");
+        List<Exemplar> emCirculacao = acervo.itens().stream()
+                .flatMap(item -> item.getExemplares().stream())
+                .filter(e -> e.getStatus() != StatusExemplar.INDISPONIVEL)
+                .toList();
+        if (emCirculacao.isEmpty()) {
+            return 0.0;
+        }
+        long emprestados = emCirculacao.stream()
+                .filter(e -> e.getStatus() == StatusExemplar.EMPRESTADO)
+                .count();
+        return (double) emprestados / emCirculacao.size();
     }
 
     @Override
     public int importarItensEmLote(Path arquivo) throws PersistenciaException {
         throw new UnsupportedOperationException("Entrega 3: implementar importarItensEmLote");
     }
+
+    private String categoriaDoTombo(String tombo) {
+        Exemplar exemplar = acervo.localizarExemplar(tombo);
+        return acervo.localizarItem(exemplar.getCodigoDoItem()).getCategoria();
+    }
+
 }
