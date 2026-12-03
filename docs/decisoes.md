@@ -85,6 +85,21 @@ até ele ser reativado ou a reserva ser cancelada.
 **Alternativa rejeitada.** Um único laço com dois contadores mutáveis.
 **Consequência.** Cada ideia (em circulação, emprestado) fica numa linha.
 
+## Relatório itensMaisEmprestados: Stream com groupingBy e Comparator
+**Contexto.** Ranking de itens por número de empréstimos, com desempate por título.
+**Decisão.** `groupingBy(código, counting())` sobre `Emprestimo.todos()`; o ranking
+parte de `listarItens()` e usa um `Comparator` encadeado (contagem decrescente,
+título ignorando maiúsculas, código), seguido de `limit(n)`.
+**Alternativa rejeitada.** Laço com `Map.merge` e ordenação manual: mais linhas e
+acumula em estrutura de fora do pipeline.
+**Consequência.** Cada critério de ordenação fica numa linha, e o resultado é determinístico.
+
+## Relatório usuariosComAtraso: Stream reaproveitando listarAtrasados
+**Contexto.** Usuários com empréstimo não devolvido e vencido, sem repetição.
+**Decisão.** `map` para matrícula, `toSet`, e filtro sobre `listarUsuarios()` ordenado por matrícula.
+**Alternativa rejeitada.** Recalcular o atraso no relatório: duplicaria a regra do dia previsto.
+**Consequência.** A regra de atraso vive em um só lugar (`RegistroEmprestimo.estaAtrasadoEm`).
+
 ## Extensão autoral: multa por atraso fora do contrato
 **Decisão.** `MultaService` só consulta `EmprestimoView`; `devolver` e o prazo
 (`PRAZO_EM_DIAS`) não mudam. Valores em `BigDecimal`.
