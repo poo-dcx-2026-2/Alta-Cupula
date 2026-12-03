@@ -18,7 +18,7 @@ import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoExceptio
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.UsuarioInativoException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 
-public class Emprestimo implements EmprestimoService, Serializable {
+public class Emprestimo implements EmprestimoService, ContadorDeEmprestimos, Serializable{
 
     private final AcervoFilme acervo;
     private final UsuarioService usuarios;
@@ -40,14 +40,6 @@ public class Emprestimo implements EmprestimoService, Serializable {
         return filas.computeIfAbsent(codigoDoItem, c -> new FilaDeReservas());
     }
 
-    private void destinarExemplar(Exemplar exemplar) {
-        Optional<Reserva> proxima = fila(exemplar.getCodigoDoItem()).proximaSemExemplar();
-        if (proxima.isPresent()) {
-            exemplar.separarPara(proxima.get());
-        } else {
-            exemplar.liberar();
-        }
-    }
 
     @Override
     public String emprestar(String tombo, String matricula, LocalDate data)
@@ -114,12 +106,8 @@ public class Emprestimo implements EmprestimoService, Serializable {
                 .orElseThrow(() -> new OperacaoNaoPermitidaException(
                         "Não há empréstimo ativo para o tombo: " + tombo));
 
-        if (data.isBefore(ativo.getDataEmprestimo())) {
-            throw new DadosInvalidosException("Devolução anterior ao empréstimo.");
-        }
-
-        ativo.setDataDevolucaoReal(data);
-        destinarExemplar(exemplar);
+        ativo.registrarDevolucao(data);
+        fila(exemplar.getCodigoDoItem()).destinar(exemplar);
     }
 
     @Override
@@ -219,7 +207,7 @@ public class Emprestimo implements EmprestimoService, Serializable {
         Exemplar separado = reserva.getExemplarSeparado();
         fila(reserva.getCodigoDoItem()).remover(reserva);
         if (separado != null) {
-            destinarExemplar(separado);
+            fila(separado.getCodigoDoItem()).destinar(separado);
         }
     }
 
@@ -248,7 +236,13 @@ public class Emprestimo implements EmprestimoService, Serializable {
         String getTombo() { return tombo; }
         String getMatricula() { return matricula; }
         LocalDate getDataEmprestimo() { return dataEmprestimo; }
-        void setDataDevolucaoReal(LocalDate data) { this.dataDevolucaoReal = data; }
+
+        void registrarDevolucao(LocalDate data) {
+            if (data.isBefore(dataEmprestimo)) {
+                throw new DadosInvalidosException("Devolução anterior ao empréstimo.");
+            }
+            this.dataDevolucaoReal = data;
+        }
 
         boolean estaAtivo() { return dataDevolucaoReal == null; }
 

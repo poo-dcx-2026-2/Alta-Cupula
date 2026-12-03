@@ -100,6 +100,16 @@ acumula em estrutura de fora do pipeline.
 **Alternativa rejeitada.** Recalcular o atraso no relatório: duplicaria a regra do dia previsto.
 **Consequência.** A regra de atraso vive em um só lugar (`RegistroEmprestimo.estaAtrasadoEm`).
 
+## Serviços do mesmo pacote usam métodos de pacote do AcervoFilme
+**Contexto.** `Emprestimo` e `Relatorios` precisam localizar itens e exemplares.
+**Decisão.** Usam métodos com visibilidade de pacote (`localizarExemplar`, `localizarItem`),
+sem expô-los no contrato. Dependência de `UsuariosEmMemoria` em `Emprestimo` ficou
+atrás da interface `ContadorDeEmprestimos`.
+**Alternativa rejeitada.** Interface própria para o acervo: mais um tipo sem segundo
+implementador previsto.
+**Consequência.** Acoplamento restrito ao pacote `filme`, fora do alcance de quem usa a Facade.
+
 ## Extensão autoral: multa por atraso fora do contrato
 **Decisão.** `MultaService` só consulta `EmprestimoView`; `devolver` e o prazo
 (`PRAZO_EM_DIAS`) não mudam. Valores em `BigDecimal`.
+

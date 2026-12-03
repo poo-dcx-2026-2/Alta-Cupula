@@ -32,4 +32,13 @@ public class FilaDeReservas implements Serializable {
     public List<Reserva> todas() {
         return List.copyOf(reservas);
     }
+
+    public void destinar(Exemplar exemplar) {
+        Optional<Reserva> proxima = proximaSemExemplar();
+        if (proxima.isPresent()) {
+            exemplar.separarPara(proxima.get());
+        } else {
+            exemplar.liberar();
+        }
+    }
 }
