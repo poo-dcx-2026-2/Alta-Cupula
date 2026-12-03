@@ -22,18 +22,23 @@ public class Cineclube implements Biblioteca, Serializable {
     private Emprestimo emprestimos;
     private Relatorios relatorios;
 
-    public Cineclube() {
-            this.emprestimos = new Emprestimo(acervo, usuarios);
-            this.usuarios.setEmprestimos(this.emprestimos);
-            this.relatorios = new Relatorios(acervo, emprestimos, usuarios);
-
-    }
     public MultaService multas() { return new MultaService(emprestimos); }
 
     private static PersistenciaException falha(String mensagem, Exception causa) {
         PersistenciaException excecao = new PersistenciaException(mensagem);
         excecao.initCause(causa);
         return excecao;
+    }
+    public Cineclube() {
+        reiniciar();
+    }
+
+    private void reiniciar() {
+        this.acervo = new AcervoFilme();
+        this.usuarios = new UsuariosEmMemoria();
+        this.emprestimos = new Emprestimo(acervo, usuarios);
+        this.usuarios.setEmprestimos(this.emprestimos);
+        this.relatorios = new Relatorios(acervo, emprestimos, usuarios);
     }
 
     @Override
@@ -66,6 +71,7 @@ public class Cineclube implements Biblioteca, Serializable {
     public void carregar() throws PersistenciaException {
         Path arquivo = Paths.get(System.getProperty("biblioteca.dados", "dados"), "biblioteca.dat");
         if (Files.notExists(arquivo)) {
+            reiniciar();
             return;
         }
         Cineclube lida;
