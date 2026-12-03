@@ -7,6 +7,7 @@ import java.time.LocalDate;
 import br.ufpb.dcx.poo.biblioteca.contrato.*;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.ExemplarIndisponivelException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.PersistenciaException;
+import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoException;
 import org.junit.jupiter.api.*;
 
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.BibliotecaException;
@@ -118,7 +119,6 @@ public class PersistenciaDaBibliotecaTest {
         Biblioteca recarregada = Fabrica.novaBiblioteca();
         recarregada.carregar();
         recarregada.emprestimos().devolver("T-1", SEGUNDA.plusDays(1));
-        // o usuário carregado enxerga o empréstimo carregado (ligação preservada)
         assertEquals(0, recarregada.usuarios().buscarUsuario("2026001").emprestimosAtivos());
     }
 
@@ -134,9 +134,45 @@ public class PersistenciaDaBibliotecaTest {
     }
 
     @Test
-    void semArquivoCarregarNaoAlteraNada() throws BibliotecaException {
+    void carregarComDiretorioAusenteEsvaziaABibliotecaPreenchida() throws BibliotecaException {
+        System.setProperty("biblioteca.dados", pasta.resolve("nao-existe").toString());
         Biblioteca b = Fabrica.novaBiblioteca();
+        montarEstadoCompleto(b);
+
         b.carregar();
+
         assertTrue(b.acervo().listarItens().isEmpty());
+        assertTrue(b.usuarios().listarUsuarios().isEmpty());
+        assertTrue(b.emprestimos().listarAtrasados(SEGUNDA.plusDays(60)).isEmpty());
+        assertTrue(b.relatorios().emprestimosPorCategoria().isEmpty());
+        assertThrows(RecursoNaoEncontradoException.class,
+                () -> b.acervo().listarExemplares("L1"));
+        assertThrows(RecursoNaoEncontradoException.class,
+                () -> b.emprestimos().listarReservas("L1"));
+    }
+
+    @Test
+    void carregarComDiretorioExistenteMasSemArquivoTambemEsvazia() throws BibliotecaException {
+
+        Biblioteca b = Fabrica.novaBiblioteca();
+        montarEstadoCompleto(b);
+
+        b.carregar();
+
+        assertTrue(b.acervo().listarItens().isEmpty());
+        assertTrue(b.usuarios().listarUsuarios().isEmpty());
+    }
+
+    @Test
+    void bibliotecaEsvaziadaPorCarregarContinuaFuncionando() throws BibliotecaException {
+        Biblioteca b = Fabrica.novaBiblioteca();
+        montarEstadoCompleto(b);
+        b.carregar();
+        b.acervo().cadastrarItem("L1", "Refatoração", "Fowler", "livro", 2004); // não é duplicado
+        b.acervo().adicionarExemplar("L1", "T-1");
+        b.usuarios().cadastrarUsuario("2026001", "Ana");
+        b.emprestimos().emprestar("T-1", "2026001", SEGUNDA);
+
+        assertEquals(1, b.usuarios().buscarUsuario("2026001").emprestimosAtivos());
     }
 }
