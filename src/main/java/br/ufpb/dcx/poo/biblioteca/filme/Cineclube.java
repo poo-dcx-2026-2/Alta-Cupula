@@ -37,7 +37,7 @@ public class Cineclube implements Biblioteca, Serializable {
         this.acervo = new AcervoFilme();
         this.usuarios = new UsuariosEmMemoria();
         this.emprestimos = new Emprestimo(acervo, usuarios);
-        this.usuarios.setEmprestimos(this.emprestimos);
+        this.usuarios.setContador(this.emprestimos);
         this.relatorios = new Relatorios(acervo, emprestimos, usuarios);
     }
 

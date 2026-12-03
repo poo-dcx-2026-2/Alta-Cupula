@@ -33,28 +33,27 @@ public class UsuariosEmMemoria implements UsuarioService, Serializable {
         }
     }
 
-    private final Map<String, DadosUsuario> usuariosPorMatricula = new HashMap<>();
+    private final Map<String,Usuario> usuariosPorMatricula = new HashMap<>();
     private Emprestimo emprestimos;
+    private ContadorDeEmprestimos contador;
 
     public UsuariosEmMemoria() { }
 
-    public void setEmprestimos(Emprestimo emprestimos) {
-        this.emprestimos = emprestimos;
-    }
+    public void setContador(ContadorDeEmprestimos contador) { this.contador = contador; }
 
     private int ativosDe(String matricula) {
-        return emprestimos == null ? 0 : emprestimos.contarAtivos(matricula);
+        return contador == null ? 0 : contador.contarAtivos(matricula);
     }
 
-    private UsuarioView paraView(DadosUsuario d) {
-        return new UsuarioView(d.matricula, d.nome, d.ativo, ativosDe(d.matricula));
+    private UsuarioView paraView(Usuario u) {
+        return u.paraView(ativosDe(u.getMatricula()));
     }
 
-    private DadosUsuario localizar(String matricula) throws RecursoNaoEncontradoException {
+    private Usuario localizar(String matricula) throws RecursoNaoEncontradoException {
         if (matricula == null || matricula.isBlank()) {
             throw new DadosInvalidosException("A matrícula é obrigatória.");
         }
-        DadosUsuario dados = usuariosPorMatricula.get(matricula);
+        Usuario dados = usuariosPorMatricula.get(matricula);
         if (dados == null) {
             throw new RecursoNaoEncontradoException("Usuário não encontrado: " + matricula);
         }
@@ -73,7 +72,7 @@ public class UsuariosEmMemoria implements UsuarioService, Serializable {
         if (usuariosPorMatricula.containsKey(matricula)) {
             throw new RecursoDuplicadoException("Já existe usuário com a matrícula " + matricula);
         }
-        usuariosPorMatricula.put(matricula, new DadosUsuario(matricula, nome));
+        usuariosPorMatricula.put(matricula, new Usuario(matricula, nome));
     }
 
     @Override
@@ -92,19 +91,11 @@ public class UsuariosEmMemoria implements UsuarioService, Serializable {
     @Override
     public void desativarUsuario(String matricula)
             throws RecursoNaoEncontradoException, OperacaoNaoPermitidaException {
-        DadosUsuario dados = localizar(matricula);
-        if (!dados.ativo) {
-            return;
-        }
-        if (ativosDe(matricula) >= 1) {
-            throw new OperacaoNaoPermitidaException(
-                    "Não é possível desativar um usuário com empréstimo ativo.");
-        }
-        dados.ativo = false;
+        localizar(matricula).desativar(ativosDe(matricula));
     }
 
     @Override
     public void reativarUsuario(String matricula) throws RecursoNaoEncontradoException {
-        localizar(matricula).ativo = true;
+        localizar(matricula).reativar();
     }
 }

@@ -89,7 +89,7 @@ class AcervoFilme {
 }
 
 class UsuariosEmMemoria {
-    - usuariosPorMatricula: Map<String, DadosUsuario>
+    - usuariosPorMatricula: Map<String, Usuario>
     + cadastrarUsuario(matricula: String, nome: String): void
     + buscarUsuario(matricula: String): UsuarioView
     + listarUsuarios(): List<UsuarioView>
@@ -98,7 +98,7 @@ class UsuariosEmMemoria {
     + setEmprestimos(emprestimos: Emprestimo): void
 }
 
-class DadosUsuario {
+class Usuario {
     - matricula: String
     - nome: String
     - ativo: boolean
@@ -154,7 +154,7 @@ Item *-- "0..*" Exemplar
 Exemplar --> StatusExemplar
 Exemplar "0..1" -- "0..1" Reserva : separado para >
 
-UsuariosEmMemoria *-- "0..*" DadosUsuario
+UsuariosEmMemoria *-- "0..*" Usuario
 UsuariosEmMemoria ..> Emprestimo : contarAtivos
 
 Emprestimo o-- "1" AcervoFilme
@@ -162,6 +162,8 @@ Emprestimo o-- "1" UsuarioService
 Emprestimo *-- "0..*" RegistroEmprestimo
 Emprestimo *-- "0..*" FilaDeReservas : uma por item
 FilaDeReservas *-- "0..*" Reserva
+Emprestimo ..|> ContadorDeEmprestimos
+UsuariosEmMemoria ..> ContadorDeEmprestimos
 
 MultaService ..> Emprestimo : consulta
 Cineclube ..> MultaService : cria
