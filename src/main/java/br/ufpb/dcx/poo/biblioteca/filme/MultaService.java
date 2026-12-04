@@ -1,11 +1,11 @@
 package br.ufpb.dcx.poo.biblioteca.filme;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 
 import br.ufpb.dcx.poo.biblioteca.contrato.EmprestimoView;
-import br.ufpb.dcx.poo.biblioteca.contrato.StatusEmprestimo;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.DadosInvalidosException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoException;
 
@@ -19,13 +19,13 @@ public class MultaService {
         this.emprestimos = emprestimos;
     }
 
-    public BigDecimal multaDe(EmprestimoView e, java.time.LocalDate referencia) {
-        java.time.LocalDate fim = e.dataDaDevolucao() != null ? e.dataDaDevolucao() : referencia;
+    public BigDecimal multaDe(EmprestimoView e, LocalDate referencia) {
+        LocalDate fim = e.dataDaDevolucao() != null ? e.dataDaDevolucao() : referencia;
         long dias = ChronoUnit.DAYS.between(e.dataPrevistaDeDevolucao(), fim);
         return dias > 0 ? VALOR_POR_DIA.multiply(BigDecimal.valueOf(dias)) : BigDecimal.ZERO;
     }
 
-    public BigDecimal multaTotalDoUsuario(String matricula, java.time.LocalDate referencia)
+    public BigDecimal multaTotalDoUsuario(String matricula, LocalDate referencia)
             throws RecursoNaoEncontradoException {
         if (referencia == null) {
             throw new DadosInvalidosException("A data é obrigatória.");

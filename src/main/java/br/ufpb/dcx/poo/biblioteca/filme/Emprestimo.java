@@ -30,16 +30,16 @@ public class Emprestimo implements EmprestimoService, ContadorDeEmprestimos, Ser
         this.usuarios = usuarios;
     }
 
+    private FilaDeReservas fila(String codigoDoItem) {
+        return filas.computeIfAbsent(codigoDoItem, c -> new FilaDeReservas());
+    }
+
+    @Override
     public int contarAtivos(String matricula) {
         return (int) emprestimos.stream()
                 .filter(e -> e.getMatricula().equals(matricula) && e.estaAtivo())
                 .count();
     }
-
-    private FilaDeReservas fila(String codigoDoItem) {
-        return filas.computeIfAbsent(codigoDoItem, c -> new FilaDeReservas());
-    }
-
 
     @Override
     public String emprestar(String tombo, String matricula, LocalDate data)
