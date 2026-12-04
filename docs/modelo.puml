@@ -1,5 +1,5 @@
 @startuml
-' Modelo de domínio do sistema: Entrega 2.
+' Modelo de domínio do sistema: Entrega 3.
 ' Corresponde ao código do pacote filme/.
 
 hide empty members
@@ -21,6 +21,9 @@ interface AcervoService
 interface UsuarioService
 interface EmprestimoService
 interface RelatorioService
+interface ContadorDeEmprestimos {
+    + contarAtivos(matricula: String): int
+}
 
 class Cineclube {
     + acervo(): AcervoService
@@ -30,24 +33,25 @@ class Cineclube {
     + multas(): MultaService
     + salvar(): void
     + carregar(): void
+    - reiniciar(): void
 }
 
 class Item {
-    - codigo: String
-    - titulo: String
-    - autoria: String
-    - categoria: String
-    - ano: int
+- codigo: String
+- titulo: String
+- autoria: String
+- categoria: String
+- ano: int
     + getExemplares(): List<Exemplar>
     + temExemplarDisponivel(): boolean
     + adicionarExemplar(exemplar: Exemplar): void
 }
 
 class Exemplar {
-    - tombo: String
-    - codigoDoItem: String
-    - status: StatusExemplar
-    - reservaDona: Reserva
+- tombo: String
+- codigoDoItem: String
+- status: StatusExemplar
+- reservaDona: Reserva
     + podeSerEmprestadoPara(matricula: String): boolean
     + separarPara(reserva: Reserva): void
     + liberar(): void
@@ -56,26 +60,27 @@ class Exemplar {
 }
 
 class Reserva {
-    - id: String
-    - codigoDoItem: String
-    - matricula: String
-    - data: LocalDate
-    - exemplarSeparado: Exemplar
+- id: String
+- codigoDoItem: String
+- matricula: String
+- data: LocalDate
+- exemplarSeparado: Exemplar
     + temExemplar(): boolean
 }
 
 class FilaDeReservas {
-    - reservas: List<Reserva>
+- reservas: List<Reserva>
     + entrar(reserva: Reserva): void
     + contem(matricula: String): boolean
     + proximaSemExemplar(): Optional<Reserva>
     + buscarPorId(id: String): Optional<Reserva>
     + remover(reserva: Reserva): void
+    + destinar(exemplar: Exemplar): void
     + todas(): List<Reserva>
 }
 
 class AcervoFilme {
-    - itens: List<Item>
+- itens: List<Item>
     + cadastrarItem(...): void
     + buscarItem(codigo: String): ItemView
     + listarItens(): List<ItemView>
@@ -86,27 +91,32 @@ class AcervoFilme {
     + baixarExemplar(tombo: String): void
     ~ localizarItem(codigo: String): Item
     ~ localizarExemplar(tombo: String): Exemplar
+    ~ itens(): List<Item>
 }
 
 class UsuariosEmMemoria {
-    - usuariosPorMatricula: Map<String, Usuario>
+- usuariosPorMatricula: Map<String, Usuario>
+- contador: ContadorDeEmprestimos
     + cadastrarUsuario(matricula: String, nome: String): void
     + buscarUsuario(matricula: String): UsuarioView
     + listarUsuarios(): List<UsuarioView>
     + desativarUsuario(matricula: String): void
     + reativarUsuario(matricula: String): void
-    + setEmprestimos(emprestimos: Emprestimo): void
+    ~ setContador(contador: ContadorDeEmprestimos): void
 }
 
 class Usuario {
-    - matricula: String
-    - nome: String
-    - ativo: boolean
+- matricula: String
+- nome: String
+- ativo: boolean
+    + desativar(emprestimosAtivos: int): void
+    + reativar(): void
+    + paraView(emprestimosAtivos: int): UsuarioView
 }
 
 class Emprestimo {
-    - emprestimos: List<RegistroEmprestimo>
-    - filas: Map<String, FilaDeReservas>
+- emprestimos: List<RegistroEmprestimo>
+- filas: Map<String, FilaDeReservas>
     + Emprestimo(acervo: AcervoFilme, usuarios: UsuarioService)
     + emprestar(tombo: String, matricula: String, data: LocalDate): String
     + devolver(tombo: String, data: LocalDate): void
@@ -116,17 +126,19 @@ class Emprestimo {
     + listarReservas(codigoDoItem: String): List<ReservaView>
     + cancelarReserva(idDaReserva: String): void
     + contarAtivos(matricula: String): int
+    ~ todos(): List<EmprestimoView>
 }
 
 class RegistroEmprestimo {
-    - id: String
-    - tombo: String
-    - matricula: String
-    - dataEmprestimo: LocalDate
-    - dataPrevista: LocalDate
-    - dataDevolucaoReal: LocalDate
+- id: String
+- tombo: String
+- matricula: String
+- dataEmprestimo: LocalDate
+- dataPrevista: LocalDate
+- dataDevolucaoReal: LocalDate
     + estaAtivo(): boolean
     + estaAtrasadoEm(data: LocalDate): boolean
+    + registrarDevolucao(data: LocalDate): void
     + toView(dataReferencia: LocalDate): EmprestimoView
 }
 
@@ -137,9 +149,9 @@ class MultaService {
 }
 
 class Relatorios {
-    - acervo: AcervoFilme
-    - emprestimos: Emprestimo
-    - usuarios: UsuarioService
+- acervo: AcervoFilme
+- emprestimos: Emprestimo
+- usuarios: UsuarioService
     + itensMaisEmprestados(n: int): List<ItemView>
     + emprestimosPorCategoria(): Map<String, Long>
     + usuariosComAtraso(data: LocalDate): List<UsuarioView>
@@ -164,7 +176,6 @@ Exemplar --> StatusExemplar
 Exemplar "0..1" -- "0..1" Reserva : separado para >
 
 UsuariosEmMemoria *-- "0..*" Usuario
-UsuariosEmMemoria ..> Emprestimo : contarAtivos
 
 Emprestimo o-- "1" AcervoFilme
 Emprestimo o-- "1" UsuarioService
@@ -174,7 +185,7 @@ FilaDeReservas *-- "0..*" Reserva
 Emprestimo ..|> ContadorDeEmprestimos
 UsuariosEmMemoria ..> ContadorDeEmprestimos
 
-MultaService ..> Emprestimo : consulta
+MultaService ..> EmprestimoService
 Cineclube ..> MultaService : cria
 Relatorios o-- "1" AcervoFilme
 Relatorios o-- "1" Emprestimo

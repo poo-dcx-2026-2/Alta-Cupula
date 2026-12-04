@@ -1,8 +1,8 @@
-# Sistema de Gestão de Biblioteca/Acervo
+# Sistema de Gestão de Acervo de Filmes
 
 Projeto incremental da disciplina de **Programação Orientada a Objetos** — DCX/CCAE/UFPB.
 
-Este repositório é o ponto de partida do seu projeto. Ele compila, executa e tem testes passando, mas está **deliberadamente incompleto** e contém decisões de design questionáveis. Encontrá-las, justificá-las e corrigi-las faz parte da disciplina.
+Implementação de um sistema de gestão de acervo, usuários, empréstimos, reservas e relatórios para um cineclube, seguindo o contrato definido pela disciplina e acrescido da extensão autoral de cálculo de multas por atraso.
 
 ---
 
@@ -15,10 +15,7 @@ mvn -B verify      # compila e roda os testes
 mvn -B test        # só os testes
 ```
 
-Se tudo estiver certo, você verá `Tests run: 19, Failures: 0, Errors: 0, Skipped: 5`.
-
-Os 5 pulados são os testes marcados com `@Disabled`: eles cobrem o que você ainda vai implementar. Remova a anotação de cada um quando implementar o método correspondente.
-
+Se tudo estiver certo, você verá `Tests run: 118, Failures: 0, Errors: 0, Skipped: 0`.
 ---
 
 ## Mapa do projeto
@@ -38,18 +35,22 @@ src/main/java/br/ufpb/dcx/poo/biblioteca/
 ├── Fabrica.java       ← devolve new Cineclube()
 │
 └── filme/             ← implementação da equipe
-    ├── Cineclube.java        Facade (implementa Biblioteca, salvar/carregar)
-    ├── AcervoFilme.java      itens e exemplares
-    ├── Item.java / Exemplar.java
-    ├── UsuariosEmMemoria.java          serviço de usuários
-    ├── Emprestimo.java       empréstimos e reservas
-    ├── Reserva.java / FilaDeReservas.java
-    ├── MultaService.java     extensão autoral
-    └── Relatorios.java       Entrega 3
+    ├── Cineclube.java               Facade (implementa Biblioteca, salvar/carregar)
+    ├── AcervoFilme.java             gestão de itens e exemplares
+    ├── Item.java                    entidade de obra/filme do acervo
+    ├── Exemplar.java                cópia física (tombo) e controle de disponibilidade
+    ├── UsuariosEmMemoria.java       serviço de cadastro e controle de usuários
+    ├── Usuario.java                 entidade de usuário e regras de ativação
+    ├── ContadorDeEmprestimos.java   interface interna para desacoplar usuários de empréstimos
+    ├── Emprestimo.java              gestão de empréstimos, devoluções e reservas
+    ├── Reserva.java                 entidade de reserva de item
+    ├── FilaDeReservas.java          fila FIFO de reservas por item
+    ├── MultaService.java            extensão autoral (cálculo de multas por atraso)
+    └── Relatorios.java              consultas analíticas e estatísticas do acervo
 
 src/test/java/…       ← seus testes; comece pelos que já estão aqui
-dados/                ← arquivos de exemplo
-.github/workflows/    ← a integração contínua, já configurada
+dados/                ← diretório padrão de persistência
+.github/workflows/    ← pipeline de integração contínua
 ```
 
 ---
@@ -58,21 +59,25 @@ dados/                ← arquivos de exemplo
 
 **1. O pacote `contrato` é congelado.** Não renomeie, não altere assinaturas, não acrescente nem remova métodos. Os testes de correção são escritos contra esses tipos: se você mudar qualquer coisa ali, eles não compilam e a entrega não pode ser avaliada.
 
-**2. `Fabrica.novaBiblioteca()` precisa continuar funcionando.** É por esse método que os testes obtêm o seu sistema. Você vai trocar o que ele devolve — não troque o nome, o pacote nem a assinatura. Cada chamada precisa devolver uma instância nova e independente.
+Contrato congelado `(contrato)`: nenhuma interface, record, enum ou exceção do pacote contrato foi alterada.
 
+
+**2. `Fabrica.novaBiblioteca()` precisa continuar funcionando.** É por esse método que os testes obtêm o seu sistema. Você vai trocar o que ele devolve — não troque o nome, o pacote nem a assinatura. Cada chamada precisa devolver uma instância nova e independente.
 Fora isso, **tudo é seu**. O pacote `inicial` não é modelo: é matéria-prima. Você pode reescrevê-lo inteiro.
+
+Ponto de entrada `(Fabrica.novaBiblioteca())`: devolve sempre uma nova instância independente de Cineclube.
 
 ---
 
 ## O que já funciona e o que falta
 
-| Serviço | Situação |
-|---|---|
-| `AcervoService` | `cadastrarItem`, `buscarItem` e `listarItens` funcionam para os casos simples. O resto é seu. |
-| `UsuarioService` | `cadastrarUsuario`, `buscarUsuario` e `listarUsuarios` funcionam. `desativar`/`reativar` são da Entrega 2. |
-| `EmprestimoService` | Esqueleto. Entrega 2. |
-| `RelatorioService` | Esqueleto. Entrega 3. |
-| `Biblioteca.salvar/carregar` | Esqueleto. Entrega 2. |
+| Serviço                              | Situação                                                                                                                                                                                                                                    |
+|--------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `AcervoService (AcervoFilme)`        | CONCLUIDO.`cadastrarItem`, `buscarItem` e `listarItens` Cadastro, busca por código/título/categoria, ordenação alfabética (Collator pt-BR), adição de exemplares, listagem ordenada por número do tombo (BigInteger) e baixa de exemplares. |
+| `UsuarioService (UsuariosEmMemoria)` | CONCLUIDO.`cadastrarUsuario`, `buscarUsuario` e `listarUsuarios` funcionam. Cadastro, busca, listagem ordenada, ativação e desativação (bloqueando desativação quando há empréstimos ativos via ContadorDeEmprestimos).                     |
+| `EmprestimoService (Emprestimo)`     | CONCLUIDO. Empréstimos com limite e prazo, devoluções com destinação automática para a fila de reservas, listagem por usuário/atrasados e gestão completa de reservas.                                                                      |
+| `RelatorioService (Relatorios)`      | CONCLUIDO. itensMaisEmprestados, emprestimosPorCategoria, usuariosComAtraso e taxaDeOcupacaoDoAcervo implementados. Falta implementar importarItensEmLote(Path).                                                                            |
+| `Biblioteca (Cineclube)`             | CONCLUIDO. Persistência completa em arquivo binário (dados/biblioteca.dat) via serialização (salvar() e carregar()).                                                                                                                        |
 
 Métodos ainda não implementados lançam `UnsupportedOperationException` com a indicação da entrega. Cada mensagem diz o que fazer.
 
@@ -104,7 +109,7 @@ Isso é proposital. Encontrar esse tipo de defeito — reproduzir, escrever o te
   ```java
   Cineclube cineclube = new Cineclube();
   BigDecimal devido = cineclube.multas()
-          .multaTotalDoUsuario("2026001", LocalDate.of(2026, 11, 19));
+  .multaTotalDoUsuario("2026001", LocalDate.of(2026, 11, 19));
   ```
 
 - **Onde está no código:** `filme/MultaService.java`; testes em `MultaTest`.
@@ -118,7 +123,7 @@ O uso é permitido como apoio, desde que declarado em [`DECLARACAO-DE-USO-DE-IA.
 
 ## Equipe
 
-| Nome | Matrícula | GitHub |
-|---|---|---|
-| Ântoni Êlae | 20250138152 | AntoniElae |
-| Ryan Lucas | 20250114141 | Ryan-Lucas001 |
+| Nome        | Matrícula   | GitHub        |
+|-------------|-------------|---------------|
+| Ântoni Êlae | 20250138152 | AntoniElae    |
+| Ryan Lucas  | 20250114141 | Ryan-Lucas001 |
