@@ -1,6 +1,7 @@
 package br.ufpb.dcx.poo.biblioteca.filme;
 
 import java.io.Serializable;
+import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -51,11 +52,11 @@ public class AcervoFilme implements AcervoService, Serializable {
         for (Item item : itens) {
             resultado.add(paraView(item));
         }
-        Collator collator = Collator.getInstance(new Locale("pt", "BR"));
+        Collator collator = Collator.getInstance( Locale.of("pt", "BR"));
         collator.setStrength(Collator.PRIMARY);
 
         resultado.sort((a, b) -> collator.compare(a.titulo(), b.titulo()));
-        return resultado;
+        return buscarOrdenado(item -> true);
     }
 
     @Override
@@ -74,7 +75,7 @@ public class AcervoFilme implements AcervoService, Serializable {
 
 
     private List<ItemView> buscarOrdenado(Predicate<Item> filtro) {
-        Collator collator = Collator.getInstance(new Locale("pt", "BR"));
+        Collator collator = Collator.getInstance( Locale.of("pt", "BR"));
         collator.setStrength(Collator.PRIMARY);
         return itens.stream()
                 .filter(filtro)
@@ -100,24 +101,39 @@ public class AcervoFilme implements AcervoService, Serializable {
         item.adicionarExemplar(new Exemplar(tombo, StatusExemplar.DISPONIVEL, codigoDoItem));
 
     }
+    private static final Comparator<ExemplarView> POR_NUMERO_DO_TOMBO =
+            Comparator.comparing((ExemplarView e) -> numeroDoTombo(e.tombo()))
+                    .thenComparing(
+                            ExemplarView::tombo,
+                            Comparator.nullsLast(Comparator.naturalOrder())
+                    );
+
+    private static BigInteger numeroDoTombo(String tombo) {
+        if (tombo == null) {
+            return BigInteger.ZERO;
+        }
+        String digitos = tombo.replaceAll("\\D+", "");
+        return digitos.isEmpty() ? BigInteger.ZERO : new BigInteger(digitos);
+    }
+
     @Override
     public List<ExemplarView> listarExemplares(String codigoDoItem)
             throws RecursoNaoEncontradoException {
         Item item = localizar(codigoDoItem);
-        if (item == null ){
+        if (item == null) {
             throw new RecursoNaoEncontradoException("Item não encontrado: " + codigoDoItem);
         }
-        List<ExemplarView> resultado = new ArrayList<>();
-        for (Exemplar exemplar : item.getExemplares()){
-            resultado.add(new ExemplarView(exemplar.getTombo(), codigoDoItem, exemplar.getStatus()));
-        }
-        resultado.sort(Comparator.comparingInt(exemplar -> {
-            String tombo = exemplar.tombo();
-            if (tombo == null) return 0;
-            String ordem = tombo.replaceAll("\\D+", "");
-            return ordem.isEmpty() ? 0 : Integer.parseInt(ordem);
-        }));
 
+        List<ExemplarView> resultado = new ArrayList<>();
+        for (Exemplar exemplar : item.getExemplares()) {
+            resultado.add(new ExemplarView(
+                    exemplar.getTombo(),
+                    codigoDoItem,
+                    exemplar.getStatus()
+            ));
+        }
+
+        resultado.sort(POR_NUMERO_DO_TOMBO);
         return resultado;
     }
 
@@ -186,8 +202,6 @@ public class AcervoFilme implements AcervoService, Serializable {
     }
 
 
-    List<Item> itens() {
-        return itens;
-    }
+    List<Item> itens() { return List.copyOf(itens); }
 
 }

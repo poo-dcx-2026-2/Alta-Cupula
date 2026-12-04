@@ -223,6 +223,14 @@ class AcervoTest {
         assertEquals(StatusExemplar.INDISPONIVEL, statusAtual);
     }
 
+    @Test
+    void tombosMuitoLongosNaoQuebramAListagem() throws BibliotecaException {
+        biblioteca.acervo().cadastrarItem("L1", "Refatoração", "Fowler", "livro", 2004);
+        biblioteca.acervo().adicionarExemplar("L1", "T-99999999999999");
+        biblioteca.acervo().adicionarExemplar("L1", "T-2");
+        assertEquals("T-2", biblioteca.acervo().listarExemplares("L1").get(0).tombo());
+    }
+
 }
 
 

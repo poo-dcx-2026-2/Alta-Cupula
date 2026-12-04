@@ -1,6 +1,7 @@
 package br.ufpb.dcx.poo.biblioteca.filme;
 
 import java.io.Serializable;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -12,34 +13,14 @@ import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.OperacaoNaoPermitidaExceptio
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoDuplicadoException;
 import br.ufpb.dcx.poo.biblioteca.contrato.excecoes.RecursoNaoEncontradoException;
 
-/**
- * Implementação inicial e parcial dos usuários.
- *
- * <p>Não existe classe de domínio para o usuário: os dados estão soltos em listas
- * paralelas. É proposital. Uma das primeiras decisões da Entrega 1 é definir se
- * isso deve continuar assim.</p>
- */
-
 public class UsuariosEmMemoria implements UsuarioService, Serializable {
 
-    private static class DadosUsuario implements Serializable {
-        private final String matricula;
-        private final String nome;
-        private boolean ativo = true;
-
-        DadosUsuario(String matricula, String nome) {
-            this.matricula = matricula;
-            this.nome = nome;
-        }
-    }
-
     private final Map<String,Usuario> usuariosPorMatricula = new HashMap<>();
-    private Emprestimo emprestimos;
     private ContadorDeEmprestimos contador;
 
     public UsuariosEmMemoria() { }
 
-    public void setContador(ContadorDeEmprestimos contador) { this.contador = contador; }
+     void setContador(ContadorDeEmprestimos contador) { this.contador = contador; }
 
     private int ativosDe(String matricula) {
         return contador == null ? 0 : contador.contarAtivos(matricula);
@@ -84,8 +65,8 @@ public class UsuariosEmMemoria implements UsuarioService, Serializable {
     public List<UsuarioView> listarUsuarios() {
         return usuariosPorMatricula.values().stream()
                 .map(this::paraView)
-                .sorted((a, b) -> a.nome().compareToIgnoreCase(b.nome()))
-                .toList();
+                .sorted(Comparator.comparing(UsuarioView::nome, String.CASE_INSENSITIVE_ORDER)
+                        .thenComparing(UsuarioView::matricula)).toList();
     }
 
     @Override

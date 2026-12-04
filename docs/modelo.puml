@@ -136,7 +136,16 @@ class MultaService {
     + multaTotalDoUsuario(matricula: String, referencia: LocalDate): BigDecimal
 }
 
-class Relatorios
+class Relatorios {
+    - acervo: AcervoFilme
+    - emprestimos: Emprestimo
+    - usuarios: UsuarioService
+    + itensMaisEmprestados(n: int): List<ItemView>
+    + emprestimosPorCategoria(): Map<String, Long>
+    + usuariosComAtraso(data: LocalDate): List<UsuarioView>
+    + taxaDeOcupacaoDoAcervo(): double
+    + importarItensEmLote(arquivo: Path): int
+}
 
 Biblioteca <|.. Cineclube
 AcervoService <|.. AcervoFilme
@@ -167,4 +176,7 @@ UsuariosEmMemoria ..> ContadorDeEmprestimos
 
 MultaService ..> Emprestimo : consulta
 Cineclube ..> MultaService : cria
+Relatorios o-- "1" AcervoFilme
+Relatorios o-- "1" Emprestimo
+Relatorios o-- "1" UsuarioService
 @enduml
